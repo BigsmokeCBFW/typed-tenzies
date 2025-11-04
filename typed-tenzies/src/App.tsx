@@ -2,21 +2,26 @@ import { useState, useRef, useEffect } from "react"
 import Die from "./Die.tsx"
 import { nanoid } from "nanoid"
 import Confetti from "react-confetti"
+import type { JSX } from "react"
 
-export default function App() {
+export default function App():JSX.Element {
     const [dice, setDice] = useState(() => generateAllNewDice())
-    const buttonRef = useRef(null)
+    const buttonRef = useRef<HTMLButtonElement>(null!)
 
-    const gameWon = dice.every(die => die.isHeld) &&
-        dice.every(die => die.value === dice[0].value)
+    const gameWon:boolean = dice.every((die):boolean => die.isHeld) &&
+        dice.every((die):boolean => die.value === dice[0].value)
         
     useEffect(() => {
         if (gameWon) {
             buttonRef.current.focus()
         }
     }, [gameWon])
-
-    function generateAllNewDice() {
+    type Die = {
+        value: number
+        isHeld: boolean
+        id: string
+    }
+    function generateAllNewDice():Die[] {
         return new Array(10)
             .fill(0)
             .map(() => ({
@@ -26,9 +31,9 @@ export default function App() {
             }))
     }
     
-    function rollDice() {
+    function rollDice():void {
         if (!gameWon) {
-            setDice(oldDice => oldDice.map(die =>
+            setDice((oldDice) => oldDice.map(die =>
                 die.isHeld ?
                     die :
                     { ...die, value: Math.ceil(Math.random() * 6) }
@@ -38,7 +43,7 @@ export default function App() {
         }
     }
 
-    function hold(id) {
+    function hold(id:string):void {
         setDice(oldDice => oldDice.map(die =>
             die.id === id ?
                 { ...die, isHeld: !die.isHeld } :
@@ -46,7 +51,11 @@ export default function App() {
         ))
     }
 
-    const diceElements = dice.map(dieObj => (
+    function reset():void{
+      setDice(generateAllNewDice())
+    }
+
+    const diceElements: JSX.Element[] = dice.map((dieObj):JSX.Element => (
         <Die
             key={dieObj.id}
             value={dieObj.value}
@@ -56,8 +65,9 @@ export default function App() {
     ))
 
     return (
-        <main>
+      <>
             {gameWon && <Confetti />}
+        <main>
             <div aria-live="polite" className="sr-only">
                 {gameWon && <p>Congratulations! You won! Press "New Game" to start again.</p>}
             </div>
@@ -69,6 +79,8 @@ export default function App() {
             <button ref={buttonRef} className="roll-dice" onClick={rollDice}>
                 {gameWon ? "New Game" : "Roll"}
             </button>
+            <button className="roll-dice reset" onClick={reset}>Reset</button>
         </main>
+      </>
     )
 }
